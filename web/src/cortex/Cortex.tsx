@@ -142,9 +142,9 @@ function RegionAnchors() {
       g.position.lerp(anchorsFor(layout)[r], 1 - Math.exp(-dt * 4));
       const m = refs.current[i];
       if (m) {
-        const s = 0.055 + Math.min(activation[i], 1.5) * 0.05;
+        const s = 0.045 + Math.min(activation[i], 1) * 0.02;
         m.scale.setScalar(s / 0.06);
-        (m.material as THREE.MeshBasicMaterial).color.copy(REGION_COLORS[i]).multiplyScalar(0.7 + Math.min(activation[i], 1.2) * 0.8);
+        (m.material as THREE.MeshBasicMaterial).color.copy(REGION_COLORS[i]).multiplyScalar(0.75 + Math.min(activation[i], 1) * 0.45);
         if (failure[i] > 0.2) (m.material as THREE.MeshBasicMaterial).color.lerp(new THREE.Color("#ff3344"), Math.min(failure[i], 1));
       }
     });
@@ -168,8 +168,9 @@ function RegionAnchors() {
               <sphereGeometry args={[0.06, 20, 20]} />
               <meshBasicMaterial color={REGION_COLORS[i]} transparent opacity={dim ? 0.15 : 1} toneMapped={false} />
             </mesh>
-            <Html center distanceFactor={4.2} style={{ pointerEvents: "none", opacity: dim ? 0.2 : 1 }} position={[0, 0.14, 0]} zIndexRange={[10, 0]}>
-              <div className={`region-label ${selected ? "selected" : ""}`} style={{ borderColor: REGION_INFO[r].color }}>
+            <Html center style={{ pointerEvents: "none", opacity: dim ? 0.2 : 1 }} position={[0, 0.13, 0]} zIndexRange={[10, 0]}>
+              <div className={`region-label ${selected ? "selected" : ""}`}>
+                <i style={{ background: REGION_INFO[r].color }} />
                 {REGION_INFO[r].name}
                 <span>{counts?.[r]?.total ?? 0}</span>
               </div>
@@ -232,13 +233,13 @@ function RecordNodes() {
       const isSel = selection?.kind === "node" && selection.id === n.id;
       const isHl = hl.has(n.id);
       const dimmed = (highlight && !isHl) || n.status === "rejected" || n.archived;
-      const s = 0.022 + Math.min(n.weight, 6) * 0.004 + fa * 0.03 + (isHl || isSel ? 0.03 : 0);
+      const s = 0.02 + Math.min(n.weight, 6) * 0.003 + fa * 0.018 + (isHl || isSel ? 0.02 : 0);
       tmp.position.copy(p);
       tmp.scale.setScalar(s / 0.03);
       tmp.updateMatrix();
       m.setMatrixAt(i, tmp.matrix);
       col.set(flash?.fail && fa > 0 ? "#ff3b4e" : n.status === "failed" || n.status === "denied" ? "#ff5c6b" : TYPE_COLORS[n.type] ?? "#ffffff");
-      col.multiplyScalar(dimmed ? 0.25 : 1 + fa * 2 + (isHl || isSel ? 1.5 : 0));
+      col.multiplyScalar(dimmed ? 0.25 : 0.9 + fa * 1.2 + (isHl || isSel ? 0.8 : 0));
       m.setColorAt(i, col);
     });
     m.count = visible.length;
@@ -371,10 +372,10 @@ function DecisionBranches() {
             <sphereGeometry args={[selected ? 0.05 : 0.03, 16, 16]} />
             <meshBasicMaterial color={selected ? "#ffe39b" : "#a06070"} toneMapped={false} />
           </mesh>
-          <Html position={end} center distanceFactor={4.2} style={{ pointerEvents: "none" }}>
+          <Html position={end} center style={{ pointerEvents: "none" }}>
             <div className={`branch-label ${selected ? "selected" : "rejected"}`}>
-              {selected ? "✓ " : "✗ "}
               {a.name}
+              {selected ? " · selected" : " · rejected"}
             </div>
           </Html>
         </group>
@@ -397,7 +398,7 @@ function CameraRig() {
       return;
     }
     const a = anchorsFor(layout)[focus];
-    const eye = a.clone().add(new THREE.Vector3(0.35, 0.45, 3.0));
+    const eye = a.clone().add(new THREE.Vector3(0.3, 0.5, 4.2));
     void c.setLookAt(eye.x, eye.y, eye.z, a.x, a.y, a.z, true);
   }, [focus, layout]);
   return <CameraControls ref={ref} makeDefault minDistance={0.6} maxDistance={14} smoothTime={0.6} />;
@@ -425,8 +426,8 @@ export default function Cortex() {
       data-testid="cortex-canvas"
     >
       <PerformanceMonitor onDecline={() => (setDpr(1), setQuality(0.6))} onIncline={() => setDpr(1.5)} />
-      <color attach="background" args={["#02040b"]} />
-      <fog attach="fog" args={["#02040b", 7, 18]} />
+      <color attach="background" args={["#07080d"]} />
+      <fog attach="fog" args={["#07080d", 7, 18]} />
       {/* decorative, non-interactive background dust (not cognitive records) */}
       <Stars radius={40} depth={30} count={1500} factor={2} saturation={0} fade speed={0.3} />
       <Bridge />
@@ -437,7 +438,7 @@ export default function Cortex() {
       <DecisionBranches />
       <CameraRig />
       <EffectComposer multisampling={0}>
-        <Bloom intensity={0.9} luminanceThreshold={0.15} luminanceSmoothing={0.4} mipmapBlur />
+        <Bloom intensity={0.75} luminanceThreshold={0.15} luminanceSmoothing={0.4} mipmapBlur />
         <Vignette eskil={false} offset={0.25} darkness={0.75} />
       </EffectComposer>
     </Canvas>

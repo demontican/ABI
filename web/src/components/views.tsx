@@ -21,8 +21,8 @@ export function ConversationView() {
       <div className="transcript full">
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.role}`}>
-            <div className="bubble">{m.content}</div>
-            <div className="muted small">{new Date(m.created_at).toLocaleString()}</div>
+            <p>{m.content}</p>
+            <p className="muted small">{new Date(m.created_at).toLocaleString()}</p>
           </div>
         ))}
       </div>
@@ -37,9 +37,9 @@ export function MemoryView() {
   const { data, reload } = useApi<{ records: any[]; stats: any[] }>(`/api/memory?${new URLSearchParams({ ...(q ? { q } : {}), ...(kind ? { kind } : {}) })}`, [lastSeq]);
   return (
     <div className="view">
-      <h2>Memory Explorer</h2>
-      <div className="row">
-        <input placeholder="Search memory…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h2>Memory</h2>
+      <div className="actions">
+        <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={kind} onChange={(e) => setKind(e.target.value)}>
           <option value="">all kinds</option>
           {["working", "episodic", "semantic", "procedural", "user", "project", "failure"].map((k) => (
@@ -100,7 +100,7 @@ export function DecisionsView() {
   return (
     <div className="view split">
       <div>
-        <h2>Decision Explorer</h2>
+        <h2>Decisions</h2>
         <ul className="list">
           {data?.map((x) => (
             <li key={x.id} onClick={() => setSel(x.id)} className={sel === x.id ? "active" : ""}>
@@ -162,7 +162,7 @@ export function ExecutionsView() {
   const { data } = useApi<any[]>("/api/executions", [lastSeq]);
   return (
     <div className="view">
-      <h2>Execution History</h2>
+      <h2>Execution history</h2>
       <table className="table">
         <thead>
           <tr>
@@ -197,7 +197,7 @@ export function TimelineView() {
   const { data } = useApi<CognitiveEvent[]>(objective ? `/api/events?objectiveId=${objective}&limit=2000` : "/api/events?limit=300", [objective]);
   return (
     <div className="view">
-      <h2>Cognitive Time Machine</h2>
+      <h2>Time machine</h2>
       <p className="muted">
         Phase 1 provides the persisted, ordered, versioned event log below (filterable per objective). Interactive replay of graph state, scrubbing and snapshot comparison are scheduled for Phase 3 —
         replay will never re-execute tools.
@@ -210,11 +210,11 @@ export function TimelineView() {
           </option>
         ))}
       </select>
-      <div className="events tall">
+      <ul className="events">
         {data?.map((e) => (
           <EventLine key={e.seq} e={e} />
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
@@ -229,7 +229,7 @@ export function DevelopmentView() {
   const denied = execs?.filter((e) => e.status === "denied").length ?? 0;
   return (
     <div className="view">
-      <h2>Cognitive Development</h2>
+      <h2>Development</h2>
       <p className="muted">
         Only directly measured counts are shown. Comparative metrics (decision quality, retrieval accuracy, prompt sensitivity, version comparison) require the Phase 3 evaluation harness and are not
         estimated here. Graph size is not a measure of intelligence.
@@ -264,7 +264,7 @@ export function SkillsView() {
   const { data } = useApi<any>("/api/memory?kind=procedural");
   return (
     <div className="view">
-      <h2>Skill Library</h2>
+      <h2>Skills</h2>
       <p className="muted">
         Validated, versioned skills (with tests and performance history) arrive in Phase 3. Today ABI records procedural lessons from real experience; they are listed here and are not yet trusted as
         skills.
@@ -290,8 +290,8 @@ export function ControlView() {
   };
   return (
     <div className="view">
-      <h2>Control Center</h2>
-      <div className="row">
+      <h2>Control center</h2>
+      <div className="actions">
         {[1, 2, 3, 4].map((l) => (
           <button key={l} className={status?.autonomy === l ? "active" : ""} onClick={() => setLevel(l)}>
             L{l} {["Advisory", "Supervised", "Bounded autonomous", "Delegated"][l - 1]}

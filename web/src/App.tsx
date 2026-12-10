@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useMemo } from "react";
 import { setState, useStore } from "./state/store";
-import { ChatBar, LeftSidebar, RightSidebar, TopBar, ViewTabs } from "./components/panels";
+import { ChatBar, LeftSidebar, RightSidebar, TopBar } from "./components/panels";
 import { ControlView, ConversationView, DecisionsView, DevelopmentView, ExecutionsView, MemoryView, ObjectivesView, SkillsView, TimelineView } from "./components/views";
 import Fallback2D from "./cortex/Fallback2D";
 import { webglAvailable } from "./cortex/palette";
@@ -26,22 +26,25 @@ export default function App() {
   return (
     <div className={`app ${immersive ? "immersive" : ""}`}>
       <TopBar />
-      {!immersive && <ViewTabs />}
       <main className="main">
         {!immersive && <LeftSidebar />}
         <section className="stage">
           <div className="cortex-wrap">{gl ? <Suspense fallback={<div className="loading">Initialising Cortex…</div>}><Cortex /></Suspense> : <Fallback2D />}</div>
           {highlight && (
             <div className="hl-banner">
-              Highlighting {highlight.nodeIds.length} record(s): {highlight.reason}{" "}
-              <button onClick={() => setState({ highlight: null })}>clear</button>
+              <span>
+                Highlighting {highlight.nodeIds.length} {highlight.nodeIds.length === 1 ? "record" : "records"} · {highlight.reason}
+              </span>
+              <button className="btn ghost" onClick={() => setState({ highlight: null })}>
+                Clear
+              </button>
             </div>
           )}
           {view !== "cortex" && !immersive && <div className="overlay-view">{views[view]}</div>}
+          <ChatBar />
         </section>
         {!immersive && <RightSidebar />}
       </main>
-      <ChatBar />
     </div>
   );
 }

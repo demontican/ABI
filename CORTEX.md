@@ -15,11 +15,18 @@
 When nothing is happening, regions decay to their resting state and the header shows **IDLE — no process running**.
 
 ## Interaction
-Rotate/zoom/pan (mouse/touch) · click region → details, isolate, focus · click record → inspect · Network view ↔ Anatomical view ·
-Immersive (full-screen, sidebars hidden) · Decision Explorer branches · natural language: "어떻게 결정했는지 보여줘", "사용한 기억 보여줘",
+Rotate/zoom/pan (mouse/touch) · click region → details, isolate, focus · click record → inspect · Anatomical ↔ Network layout ·
+Full screen (sidebars hidden) · Decision Explorer branches · natural language: "어떻게 결정했는지 보여줘", "사용한 기억 보여줘",
 "show me what you learned from that mistake", "show the memory cortex", "reset view".
 
 ## Performance (measured, see EVALUATION.md)
 - Only cluster summaries + the newest 800 records are loaded; graph refresh is batched (≤ 1 per 400 ms).
 - Instanced meshes for records and pulses; one draw call each for shell points and filaments; edge buffers reallocated only when the visible edge set changes.
 - `PerformanceMonitor` lowers DPR and shell density on sustained low FPS. 2D SVG fallback when WebGL is unavailable (`?fallback2d` forces it).
+
+## Interface design
+The surrounding interface stays quiet so the Cortex carries the visual weight: an ink neutral ramp (`#07080d` → `#1a1e28`),
+hairline borders instead of glows, one sky accent used sparingly, sentence-case labels, tabular monospace figures,
+a 4px spacing scale, and motion under 250 ms with `prefers-reduced-motion` respected. Region labels are neutral chips
+with a small colour dot and keep a fixed on-screen size at any zoom. Design references reviewed: unslop (signs of slop,
+token ramps), Apple HIG skill (layout, typography, colour), ui-animation (timing and easing), hallmark, hairline.

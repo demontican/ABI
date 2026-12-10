@@ -4,7 +4,7 @@ test("Cortex renders and reflects real runtime events (Test 4, UI level)", async
   const consoleErrors: string[] = [];
   page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
   await page.goto("/");
-  await expect(page.getByTestId("runtime-state")).toHaveText(/IDLE/, { timeout: 15000 });
+  await expect(page.getByTestId("runtime-state")).toHaveText(/^Idle$/, { timeout: 15000 });
   await expect(page.locator("canvas")).toBeVisible();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: "test-results/cortex-idle.png" });
@@ -12,13 +12,13 @@ test("Cortex renders and reflects real runtime events (Test 4, UI level)", async
   await page.getByTestId("composer").fill("Build me a simple website");
   await page.getByTestId("composer").press("Enter");
   // state moves off idle while real work happens
-  await expect(page.getByTestId("runtime-state")).not.toHaveText(/IDLE/, { timeout: 5000 });
+  await expect(page.getByTestId("runtime-state")).not.toHaveText(/^Idle$/, { timeout: 5000 });
   await expect(page.getByTestId("activity-feed")).toContainText("tool.invoked", { timeout: 15000 });
   await page.screenshot({ path: "test-results/cortex-active.png" });
   await expect(page.getByTestId("activity-feed")).toContainText("objective.completed", { timeout: 20000 });
   await expect(page.getByTestId("activity-feed")).toContainText("tool.failed");
   await expect(page.getByTestId("activity-feed")).toContainText("lesson.learned");
-  await expect(page.getByTestId("runtime-state")).toHaveText(/IDLE/, { timeout: 10000 });
+  await expect(page.getByTestId("runtime-state")).toHaveText(/^Idle$/, { timeout: 10000 });
   await expect(page.getByTestId("transcript")).toContainText("검증했습니다");
 
   // Natural-language Cortex navigation opens the recorded decision
