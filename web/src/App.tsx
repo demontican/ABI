@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useMemo } from "react";
 import { setState, useStore } from "./state/store";
 import { LeftSidebar, RightSidebar, TopBar } from "./components/panels";
 import { ChatBar } from "./components/ChatBar";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ControlView, ConversationView, DecisionsView, DevelopmentView, ExecutionsView, MemoryView, ObjectivesView, SkillsView, TimelineView } from "./components/views";
 import Fallback2D from "./cortex/Fallback2D";
 import { webglAvailable } from "./cortex/palette";
@@ -28,10 +29,16 @@ export default function App() {
     <div className={`app ${immersive ? "immersive" : ""}`}>
       <TopBar />
       <main className="main">
-        {!immersive && <LeftSidebar />}
+        {!immersive && (
+          <ErrorBoundary name="Sidebar">
+            <LeftSidebar />
+          </ErrorBoundary>
+        )}
         <section className="stage">
           <div className="viewport">
-            <div className="cortex-wrap">{gl ? <Suspense fallback={<div className="loading">Initialising Cortex…</div>}><Cortex /></Suspense> : <Fallback2D />}</div>
+            <div className="cortex-wrap">
+              <ErrorBoundary name="Cortex">{gl ? <Suspense fallback={<div className="loading">Initialising Cortex…</div>}><Cortex /></Suspense> : <Fallback2D />}</ErrorBoundary>
+            </div>
             {highlight && (
               <div className="hl-banner">
                 <span>
@@ -42,9 +49,15 @@ export default function App() {
                 </button>
               </div>
             )}
-            {view !== "cortex" && !immersive && <div className="overlay-view">{views[view]}</div>}
+            {view !== "cortex" && !immersive && <div className="overlay-view">
+                <ErrorBoundary name="This view" resetKey={view}>
+                  {views[view]}
+                </ErrorBoundary>
+              </div>}
           </div>
-          <ChatBar />
+          <ErrorBoundary name="Conversation">
+            <ChatBar />
+          </ErrorBoundary>
         </section>
         {!immersive && <RightSidebar />}
       </main>

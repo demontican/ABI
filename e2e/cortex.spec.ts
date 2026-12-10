@@ -54,6 +54,21 @@ test("Cortex renders and reflects real runtime events (Test 4, UI level)", async
   const ids = [...new Set(events.flatMap((e: { nodeIds: string[] }) => e.nodeIds))] as string[];
   for (const id of ids.slice(0, 80)) expect((await page.request.get(`/api/graph/node/${id}`)).status(), id).toBe(200);
 
+  // Regression: switching the inspector between kinds (decision -> objective -> region -> node) must not crash the app
+  const pageErrors: string[] = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+  await page.locator(".sidebar .row").filter({ hasText: "Simple website" }).first().click();
+  await expect(page.locator(".sidebar.right")).toContainText("Execution", { timeout: 10000 });
+  await page.evaluate(() => (window as any).__abiSelect?.({ kind: "region", id: "execution" }));
+  await page.locator(".sidebar .row").filter({ hasText: "Decisions" }).first().click();
+  await page.locator(".overlay-view button, .overlay-view li").first().click();
+  await page.locator(".sidebar .row").filter({ hasText: "Simple website" }).first().click();
+  await page.waitForTimeout(800);
+  expect(pageErrors).toEqual([]);
+  await expect(page.getByTestId("runtime-state")).toBeVisible();
+  await expect(page.getByTestId("panel-error")).toHaveCount(0);
+  await page.locator(".sidebar .row").filter({ hasText: "Cortex" }).first().click();
+
   // Attachments: pick an image, see the chip, send it; the thumbnail appears on the sent message
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
   await page.getByTestId("file-input").setInputFiles([{ name: "dot.png", mimeType: "image/png", buffer: png }, { name: "notes.md", mimeType: "text/markdown", buffer: Buffer.from("# Notes\nhello") }]);

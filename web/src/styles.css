@@ -321,3 +321,6 @@ code { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
   .meta div:nth-child(n + 3) { display: none; }
 }
 .detail div.event { font-size: 13px; line-height: 18px; color: var(--text-2); }
+
+.panel-error p { margin: 0 0 6px; color: var(--text); font-size: 13px; }
+.panel-error .hint { color: var(--text-3); font-size: 12px; overflow-wrap: anywhere; }
