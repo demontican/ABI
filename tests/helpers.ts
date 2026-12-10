@@ -31,6 +31,7 @@ export function intentStub(mode: "task" | "question" | "conversation", extra: Re
     constraints: [],
     preferences_to_remember: [],
     memory_query: "test",
+    skill: "",
     ...extra,
   });
 }

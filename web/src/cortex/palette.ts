@@ -17,6 +17,7 @@ export const TYPE_COLORS: Record<string, string> = {
   failure: "#ff5c6b",
   lesson: "#ff7be0",
   skill: "#ff7be0",
+  attachment: "#c9e9ff",
 };
 
 export function webglAvailable() {

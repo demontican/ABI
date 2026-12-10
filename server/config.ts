@@ -2,14 +2,29 @@ import fs from "node:fs";
 import path from "node:path";
 import type { AutonomyLevel } from "./permissions/policy.js";
 
+/** Parse one .env value: quotes, inline comments (" # ..."), and escapes inside double quotes. */
+export function parseEnvValue(raw: string): string {
+  const v = raw.trim();
+  const q = v[0];
+  if (q === '"' || q === "'") {
+    const end = v.indexOf(q, 1);
+    if (end > 0) {
+      const inner = v.slice(1, end);
+      return q === '"' ? inner.replace(/\\n/g, "\n").replace(/\\"/g, '"') : inner;
+    }
+  }
+  // Unquoted: a '#' preceded by whitespace starts a comment (keeps values like abc#def intact).
+  return v.replace(/(^|\s+)#.*$/, "").trim();
+}
+
 /** Minimal .env loader (no dependency). Existing environment variables win. */
 export function loadDotEnv(file = path.resolve(".env")) {
   if (!fs.existsSync(file)) return;
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (!m || line.trim().startsWith("#")) continue;
-    const v = m[2].replace(/^["']|["']$/g, "");
-    if (process.env[m[1]] === undefined) process.env[m[1]] = v;
+  for (const line of fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    if (line.trim().startsWith("#")) continue;
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z0-9_]+)\s*=\s*(.*)$/);
+    if (!m) continue;
+    if (process.env[m[1]] === undefined) process.env[m[1]] = parseEnvValue(m[2]);
   }
 }
 
@@ -19,6 +34,7 @@ export interface AbiConfig {
   dataDir: string;
   dbFile: string;
   workspace: string;
+  skillsDir: string;
   autonomy: AutonomyLevel;
   allowShell: boolean;
   deepModel: string;
@@ -38,6 +54,7 @@ export function readConfig(env = process.env): AbiConfig {
     dataDir,
     dbFile: path.join(dataDir, "abi.db"),
     workspace: path.resolve(env.ABI_WORKSPACE ?? "workspace"),
+    skillsDir: path.resolve(env.ABI_SKILLS_DIR ?? "skills"),
     autonomy: ([1, 2, 3, 4].includes(autonomy) ? autonomy : 3) as AutonomyLevel,
     allowShell: (env.ABI_ALLOW_SHELL ?? "true") !== "false",
     deepModel: env.ABI_MODEL_DEEP ?? "claude-opus-5-5",

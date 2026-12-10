@@ -30,7 +30,7 @@ export const REGION_INFO: Record<RegionId, { name: string; color: string; summar
   planning: { name: "Planning Cortex", color: "#6bffcf", summary: "Objectives, subgoals, task plans and checkpoints." },
   execution: { name: "Execution Cortex", color: "#3dffa0", summary: "Permission-gated tool execution in the authorized workspace." },
   verification: { name: "Verification Cortex", color: "#ff9d5c", summary: "Deterministic checks of tool outcomes and objective results." },
-  learning: { name: "Learning Cortex", color: "#ff6bd5", summary: "Lessons, failure memory and (later) validated skills." },
+  learning: { name: "Learning Cortex", color: "#ff6bd5", summary: "Lessons, failure memory and the skill library (imported procedures)." },
   proactive: { name: "Proactive Intelligence", color: "#b8ff6b", summary: "Goal manager and scheduler (opt-in; Phase 4)." },
 };
 
@@ -53,6 +53,7 @@ export const NODE_TYPES = [
   "lesson",
   "skill",
   "message",
+  "attachment",
 ] as const;
 export type NodeType = (typeof NODE_TYPES)[number];
 
@@ -109,6 +110,8 @@ export const EVENT_TYPES = [
   "lesson.learned",
   "skill.created",
   "skill.validated",
+  "skill.used",
+  "attachment.received",
   "permission.requested",
   "permission.granted",
   "permission.denied",

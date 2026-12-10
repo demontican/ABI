@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { REGION_INFO, type CognitiveEvent, type RegionId } from "../../../shared/cognition";
 import { api, refreshStatus, sendMessage, setState, useStore, type View } from "../state/store";
 import { TYPE_COLORS } from "../cortex/palette";
+import { plainText } from "./text";
+import { ErrorBoundary } from "./ErrorBoundary";
 
-const STATE_LABEL: Record<string, string> = {
+export const STATE_LABEL: Record<string, string> = {
   idle: "Idle",
   interpreting: "Interpreting",
   reasoning: "Reasoning",
@@ -197,7 +199,7 @@ export function EventLine({ e }: { e: CognitiveEvent }) {
         <span className="event-type">{e.type}</span>
         <time>{new Date(e.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time>
       </div>
-      <p className="event-sum">{e.summary}</p>
+      <p className="event-sum">{plainText(e.summary)}</p>
     </li>
   );
 }
@@ -220,13 +222,23 @@ function ActivityFeed() {
 function Detail() {
   const sel = useStore((s) => s.selection);
   const isolate = useStore((s) => s.isolate);
-  const [data, setData] = useState<any>(null);
+  // Loaded data is tagged with the selection it belongs to, so a new selection never renders
+  // with the previous selection's payload (that mismatch used to crash the whole app).
+  const key = sel ? `${sel.kind}:${sel.id}` : "";
+  const [loaded, setLoaded] = useState<{ key: string; data: any } | null>(null);
+  const data = loaded && loaded.key === key ? loaded.data : null;
   const lastSeq = useStore((s) => s.events[s.events.length - 1]?.seq);
   useEffect(() => {
-    if (!sel) return setData(null);
+    if (!sel) return setLoaded(null);
+    let live = true;
     const url = sel.kind === "region" ? `/api/regions/${sel.id}` : sel.kind === "node" ? `/api/graph/node/${sel.id}` : sel.kind === "decision" ? `/api/decisions/${sel.id}` : `/api/objectives/${sel.id}`;
-    api(url).then(setData).catch((e) => setData({ error: (e as Error).message }));
-  }, [sel?.kind, sel?.id, sel?.kind === "region" ? lastSeq : 0]);
+    api(url)
+      .then((d) => live && setLoaded({ key, data: d }))
+      .catch((e) => live && setLoaded({ key, data: { error: (e as Error).message } }));
+    return () => {
+      live = false;
+    };
+  }, [key, sel?.kind === "region" ? lastSeq : 0]);
   if (!sel) return <section className="panel inspector-empty"><p className="empty">Select a region, record or decision in the Cortex to inspect it</p></section>;
   if (!data) return <section className="panel"><p className="empty">Loading</p></section>;
   if (data.error) return <section className="panel"><p className="empty">{data.error}</p></section>;
@@ -246,16 +258,16 @@ function Detail() {
           <button onClick={() => setState({ isolate: isolate === r ? null : r })}>{isolate === r ? "Show all regions" : "Isolate region"}</button>
           <button onClick={() => setState({ focusRegion: r })}>Focus camera</button>
         </div>
-        <h4>Records ({data.counts.total})</h4>
+        <h4>Records ({data.counts?.total ?? 0})</h4>
         <div className="chips">
-          {Object.entries(data.counts.byType as Record<string, number>).map(([t, c]) => (
+          {Object.entries((data.counts?.byType ?? {}) as Record<string, number>).map(([t, c]) => (
             <span key={t} className="chip" style={{ borderColor: TYPE_COLORS[t] }}>
               {t} {c}
             </span>
           ))}
         </div>
         <ul className="list compact">
-          {data.recentNodes.slice(0, 12).map((n: any) => (
+          {(data.recentNodes ?? []).slice(0, 12).map((n: any) => (
             <li key={n.id} onClick={() => setState({ selection: { kind: "node", id: n.id } })}>
               <span className="chip" style={{ borderColor: TYPE_COLORS[n.type] }}>
                 {n.type}
@@ -287,9 +299,9 @@ function Detail() {
         )}
         <h4>Persisted record ({data.node.ref?.table ?? "runtime"})</h4>
         <pre>{JSON.stringify(data.record, null, 1)?.slice(0, 2500)}</pre>
-        <h4>Connections ({data.edges.length})</h4>
+        <h4>Connections ({(data.edges ?? []).length})</h4>
         <ul className="list compact">
-          {data.edges.map((e: any) => {
+          {(data.edges ?? []).map((e: any) => {
             const other = data.nodes.find((n: any) => n.id === (e.src === data.node.id ? e.dst : e.src));
             return (
               <li key={e.id} onClick={() => other && setState({ selection: { kind: "node", id: other.id } })}>
@@ -330,13 +342,13 @@ function Detail() {
           {data.interpretation.assumptions?.length > 0 && <p className="muted small">Assumptions: {data.interpretation.assumptions.join("; ")}</p>}
         </>
       )}
-      {data.decisions.map((d: any) => (
+      {(data.decisions ?? []).map((d: any) => (
         <button key={d.id} onClick={() => setState({ openDecisionId: d.id, selection: { kind: "decision", id: d.id } })}>
           Decision: {d.question}
         </button>
       ))}
-      <h4>Execution ({data.invocations.length})</h4>
-      {data.invocations.map((i: any) => (
+      <h4>Execution ({(data.invocations ?? []).length})</h4>
+      {(data.invocations ?? []).map((i: any) => (
         <details key={i.id} className={`inv s-${i.status}`}>
           <summary>
             {i.tool} — {i.status}
@@ -403,69 +415,19 @@ export function DecisionDetail({ d, close }: { d: any; close?: React.ReactNode }
 }
 
 export function RightSidebar() {
+  const sel = useStore((s) => s.selection);
   return (
     <aside className="sidebar right">
-      <Approvals />
-      <Detail />
-      <ActivityFeed />
+      <ErrorBoundary name="Approvals">
+        <Approvals />
+      </ErrorBoundary>
+      <ErrorBoundary name="Inspector" resetKey={sel ? `${sel.kind}:${sel.id}` : ""}>
+        <Detail />
+      </ErrorBoundary>
+      <ErrorBoundary name="Activity">
+        <ActivityFeed />
+      </ErrorBoundary>
     </aside>
   );
 }
 
-export function ChatBar() {
-  const [text, setText] = useState("");
-  const sending = useStore((s) => s.sending);
-  const messages = useStore((s) => s.messages);
-  const state = useStore((s) => s.status?.state);
-  const [open, setOpen] = useState(true);
-  const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, open]);
-  const submit = () => {
-    const t = text.trim();
-    if (!t || sending) return;
-    setText("");
-    void sendMessage(t);
-  };
-  const recent = messages.slice(-6);
-  return (
-    <div className="chat">
-      {open && recent.length > 0 && (
-        <div className="transcript" data-testid="transcript">
-          {recent.map((m) => (
-            <div key={m.id} className={`msg ${m.role}`}>
-              <p>{m.content}</p>
-            </div>
-          ))}
-          {sending && <p className="working">{STATE_LABEL[state ?? "reasoning"] ?? "Working"}, follow along in Activity</p>}
-          <div ref={endRef} />
-        </div>
-      )}
-      <div className="composer">
-        <textarea
-          data-testid="composer"
-          value={text}
-          placeholder="Message ABI"
-          aria-label="Message ABI"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-          rows={1}
-        />
-        {messages.length > 0 && (
-          <button className="btn ghost" onClick={() => setOpen(!open)} aria-label="Toggle transcript">
-            {open ? "Hide" : "Show"}
-          </button>
-        )}
-        <button className="btn primary" onClick={submit} disabled={sending || !text.trim()}>
-          Send
-        </button>
-      </div>
-    </div>
-  );
-}

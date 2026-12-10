@@ -15,12 +15,29 @@ export interface Status {
   graph: { nodeCount: number; edgeCount: number; regions: Record<RegionId, { total: number; byType: Record<string, number> }> };
 }
 
+export interface AttachmentInfo {
+  id: string;
+  name: string;
+  kind: "image" | "pdf" | "text";
+  mime: string;
+  bytes: number;
+}
+
 export interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
   objective_id: string | null;
   created_at: string;
+  attachments?: AttachmentInfo[];
+}
+
+/** Upload one file (raw bytes; the server checks the type from the content). */
+export async function uploadFile(file: File): Promise<AttachmentInfo> {
+  const res = await fetch(`/api/uploads?name=${encodeURIComponent(file.name || "pasted")}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? res.statusText);
+  return data as AttachmentInfo;
 }
 
 export interface Selection {
@@ -183,13 +200,13 @@ function ingest(e: CognitiveEvent, historical: boolean) {
   }
 }
 
-export async function sendMessage(text: string) {
+export async function sendMessage(text: string, attachments: AttachmentInfo[] = []) {
   setState((s) => ({
     sending: true,
-    messages: [...s.messages, { id: `local-${Date.now()}`, role: "user", content: text, objective_id: null, created_at: new Date().toISOString() }],
+    messages: [...s.messages, { id: `local-${Date.now()}`, role: "user", content: text, objective_id: null, created_at: new Date().toISOString(), attachments }],
   }));
   try {
-    await api("/api/messages", { method: "POST", json: { text } });
+    await api("/api/messages", { method: "POST", json: { text, attachments: attachments.map((a) => a.id) } });
   } catch (e) {
     setState((s) => ({ messages: [...s.messages, { id: `err-${Date.now()}`, role: "assistant", content: `⚠️ ${(e as Error).message}`, objective_id: null, created_at: new Date().toISOString() }] }));
   } finally {

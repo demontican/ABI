@@ -33,7 +33,29 @@ const steps = [
   toolCall("write_file", { path: "site/index.html", content: "<!doctype html><title>Hi</title><h1>Hello from ABI</h1>" }),
   toolCall("run_command", { command: "grep -q 'Hello from ABI' site/index.html" }),
   toolCall("update_plan_step", { index: 2, status: "done" }),
-  text("site/index.html을 만들고 내용을 검증했습니다. (E2E scripted run)"),
+  text(
+    [
+      "**site/index.html**을 만들고 내용을 검증했습니다. (E2E scripted run)",
+      "",
+      "### 검증",
+      "- `grep` 종료 코드가 $0$ 이었습니다.",
+      "- 확인한 식: $k = \\frac{a^2+b^2}{ab+1}$",
+      "",
+      "$$",
+      "x^2 - kB\\,x + (B^2 - k) = 0 \\tag{1}",
+      "$$",
+      "",
+      "```svg",
+      '<svg viewBox="0 0 480 200"><rect x="20" y="40" width="180" height="120" fill="none" stroke="#222" stroke-width="2"/><text x="40" y="105" font-size="18" fill="#222">index.html</text><script>alert(1)</script><path d="M210 100 H 300" stroke="#222" stroke-width="2"/></svg>',
+      "```",
+      "*그림: 생성한 파일*",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  A[계획] --> B[파일 작성] --> C[검증]",
+      "```",
+    ].join("\n"),
+  ),
 ];
 let i = 0;
 const model = new ScriptedAdapter(
@@ -55,6 +77,7 @@ const model = new ScriptedAdapter(
     constraints: [],
     preferences_to_remember: [],
     memory_query: "website",
+    skill: "",
   }),
 );
 const brain = createBrain(cfg, model);

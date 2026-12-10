@@ -372,7 +372,7 @@ function DecisionBranches() {
             <sphereGeometry args={[selected ? 0.05 : 0.03, 16, 16]} />
             <meshBasicMaterial color={selected ? "#ffe39b" : "#a06070"} toneMapped={false} />
           </mesh>
-          <Html position={end} center style={{ pointerEvents: "none" }}>
+          <Html position={end} center style={{ pointerEvents: "none" }} zIndexRange={[10, 0]}>
             <div className={`branch-label ${selected ? "selected" : "rejected"}`}>
               {a.name}
               {selected ? " · selected" : " · rejected"}
