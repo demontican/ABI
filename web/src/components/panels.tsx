@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { REGION_INFO, type CognitiveEvent, type RegionId } from "../../../shared/cognition";
 import { api, refreshStatus, sendMessage, setState, useStore, type View } from "../state/store";
 import { TYPE_COLORS } from "../cortex/palette";
-import { RichReply } from "./RichReply";
+import { plainText } from "./text";
 
 export const STATE_LABEL: Record<string, string> = {
   idle: "Idle",
@@ -198,7 +198,7 @@ export function EventLine({ e }: { e: CognitiveEvent }) {
         <span className="event-type">{e.type}</span>
         <time>{new Date(e.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time>
       </div>
-      <p className="event-sum">{e.summary}</p>
+      <p className="event-sum">{plainText(e.summary)}</p>
     </li>
   );
 }

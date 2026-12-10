@@ -109,10 +109,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(92
 .sidebar.right { border-right: 0; border-left: 1px solid var(--hair); padding: 0; gap: 0; }
 
 /* ── stage ── */
-.stage { position: relative; min-height: 0; overflow: hidden; background: var(--deep); }
+.stage { position: relative; min-height: 0; overflow: hidden; background: var(--deep); display: flex; flex-direction: column; }
+.viewport { position: relative; flex: 1 1 auto; min-height: 120px; overflow: hidden; }
 .cortex-wrap { position: absolute; inset: 0; }
 .loading { display: grid; place-items: center; height: 100%; color: var(--text-3); }
-.overlay-view { position: absolute; inset: 0 0 0 0; overflow-y: auto; background: var(--page); padding: 24px 32px 140px; animation: enter 200ms var(--ease-out); }
+.overlay-view { position: absolute; inset: 0 0 0 0; overflow-y: auto; background: var(--page); padding: 24px 32px 32px; animation: enter 200ms var(--ease-out); }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
 .hl-banner {
   position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
@@ -120,12 +121,17 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(92
 }
 
 /* chat floats over the bottom of the stage */
-.chat { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(720px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
+/* chat is docked under the Cortex viewport, so it never covers the brain */
+.chat { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px 14px; border-top: 1px solid var(--hair); background: var(--page); z-index: 20; }
+.chat > .transcript, .chat > .composer-wrap { width: min(760px, 100%); }
+.chat.collapsed { padding-top: 14px; }
+.resize-handle { width: 100%; height: 12px; margin-bottom: -6px; cursor: ns-resize; display: grid; place-items: center; touch-action: none; }
+.resize-handle::before { content: ""; width: 36px; height: 3px; border-radius: 2px; background: var(--hair-strong); transition: background-color 120ms ease; }
+.resize-handle:hover::before, .resize-handle.dragging::before { background: var(--accent); }
 .transcript {
-  position: relative; max-height: 44vh; transition: max-height 220ms var(--ease-out); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px;
-  background: rgba(11, 13, 20, 0.95); backdrop-filter: blur(12px); border: 1px solid var(--hair); border-radius: var(--r-lg);
+  position: relative; overflow-y: auto; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  background: transparent; border: 0; border-radius: 0; padding: 10px 4px 4px;
 }
-.transcript.tall { max-height: 76vh; }
 .msg p { white-space: pre-wrap; font-size: 14px; line-height: 21px; }
 
 /* ── rendered replies: markdown, math, figures ── */
@@ -155,7 +161,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(92
 .md .katex-error { color: var(--warn); font-family: var(--mono); font-size: 12px; }
 
 .figure { display: block; width: 100%; margin: 6px 0 4px; padding: 14px; border: 1px solid var(--hair); border-radius: var(--r-lg); background: #f4f5f7; cursor: zoom-in; animation: pop 260ms var(--ease-out); }
-.figure img { display: block; width: 100%; max-height: 300px; object-fit: contain; }
+.figure img { display: block; width: 100%; max-height: 240px; object-fit: contain; }
 .figure:hover { border-color: var(--hair-strong); }
 .figure:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .figure.loading { height: 140px; cursor: default; background: var(--card); }

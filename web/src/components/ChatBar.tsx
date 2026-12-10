@@ -59,7 +59,10 @@ export function ChatBar() {
   const messages = useStore((s) => s.messages);
   const state = useStore((s) => s.status?.state);
   const [open, setOpen] = useState(true);
+  const [height, setHeight] = useState(() => Number(localStorage.getItem("abi.transcriptHeight")) || 200);
   const [tall, setTall] = useState(false);
+  const [dragY, setDragY] = useState<{ y: number; h: number } | null>(null);
+  const chatRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
@@ -145,16 +148,54 @@ export function ChatBar() {
     void sendMessage(t, ready);
   };
 
+  // The transcript may take at most the stage height minus room for the Cortex and the composer.
+  const maxHeight = () => {
+    const stage = chatRef.current?.parentElement?.clientHeight ?? window.innerHeight;
+    // Keep at least ~40% of the stage for the Cortex, even when expanded.
+    return Math.max(120, Math.round(stage * 0.6) - 100);
+  };
+  const shown = Math.min(tall ? maxHeight() : height, maxHeight());
+  useEffect(() => {
+    if (!dragY) return;
+    const move = (e: PointerEvent) => setHeight(Math.round(Math.min(maxHeight(), Math.max(80, dragY.h + (dragY.y - e.clientY)))));
+    const up = () => setDragY(null);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+  }, [dragY]);
+  useEffect(() => {
+    if (!dragY) localStorage.setItem("abi.transcriptHeight", String(height));
+  }, [dragY, height]);
+
   const recent = messages.slice(-6);
+  const showTranscript = open && recent.length > 0;
   return (
-    <div className="chat">
+    <div className={`chat${showTranscript ? "" : " collapsed"}`} ref={chatRef} data-testid="chat-dock">
       {dragging && (
         <div className="dropzone" data-testid="dropzone">
           <span>Drop images, PDFs or text files to attach</span>
         </div>
       )}
-      {open && recent.length > 0 && (
-        <div className={`transcript${tall ? " tall" : ""}`} data-testid="transcript">
+      {showTranscript && (
+        <div
+          className={`resize-handle${dragY ? " dragging" : ""}`}
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize conversation"
+          title="Drag to resize"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            setTall(false);
+            setDragY({ y: e.clientY, h: shown });
+          }}
+          onDoubleClick={() => setTall(!tall)}
+        />
+      )}
+      {showTranscript && (
+        <div className="transcript" data-testid="transcript" style={{ height: shown }}>
           {recent.map((m) => (
             <MessageView key={m.id} m={m} onZoom={setZoom} />
           ))}

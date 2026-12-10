@@ -5,6 +5,8 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import DOMPurify from "dompurify";
 import "katex/dist/katex.min.css";
+import { normaliseMath } from "./text";
+export { normaliseMath, plainText } from "./text";
 
 /**
  * Renders an ABI reply: Markdown (GFM), LaTeX math via KaTeX, and figures.
@@ -13,13 +15,6 @@ import "katex/dist/katex.min.css";
  * (```svg and ```mermaid blocks) are sanitized with DOMPurify and then shown
  * through an <img> data URL, where SVG cannot run scripts or load anything.
  */
-
-/** Normalise the math delimiters models commonly use into the $ / $$ form remark-math reads. */
-export function normaliseMath(text: string): string {
-  return text
-    .replace(/\\\[([\s\S]+?)\\\]/g, (_, m: string) => `\n$$\n${m.trim()}\n$$\n`)
-    .replace(/\\\((.+?)\\\)/g, (_, m: string) => `$${m.trim()}$`);
-}
 
 /** Sanitise model-written SVG and return a data URL safe to put in <img src>. */
 export function svgToDataUrl(svg: string): string | null {

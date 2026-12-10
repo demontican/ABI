@@ -30,18 +30,20 @@ export default function App() {
       <main className="main">
         {!immersive && <LeftSidebar />}
         <section className="stage">
-          <div className="cortex-wrap">{gl ? <Suspense fallback={<div className="loading">Initialising Cortex…</div>}><Cortex /></Suspense> : <Fallback2D />}</div>
-          {highlight && (
-            <div className="hl-banner">
-              <span>
-                Highlighting {highlight.nodeIds.length} {highlight.nodeIds.length === 1 ? "record" : "records"} · {highlight.reason}
-              </span>
-              <button className="btn ghost" onClick={() => setState({ highlight: null })}>
-                Clear
-              </button>
-            </div>
-          )}
-          {view !== "cortex" && !immersive && <div className="overlay-view">{views[view]}</div>}
+          <div className="viewport">
+            <div className="cortex-wrap">{gl ? <Suspense fallback={<div className="loading">Initialising Cortex…</div>}><Cortex /></Suspense> : <Fallback2D />}</div>
+            {highlight && (
+              <div className="hl-banner">
+                <span>
+                  Highlighting {highlight.nodeIds.length} {highlight.nodeIds.length === 1 ? "record" : "records"} · {highlight.reason}
+                </span>
+                <button className="btn ghost" onClick={() => setState({ highlight: null })}>
+                  Clear
+                </button>
+              </div>
+            )}
+            {view !== "cortex" && !immersive && <div className="overlay-view">{views[view]}</div>}
+          </div>
           <ChatBar />
         </section>
         {!immersive && <RightSidebar />}
