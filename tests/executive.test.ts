@@ -240,3 +240,17 @@ describe("API", () => {
     await app.close();
   });
 });
+
+describe("Model unavailable", () => {
+  it("reports honestly without creating objectives or fake activity", async () => {
+    const model = new ScriptedAdapter(() => text("should not be called"));
+    model.status = async () => ({ ok: false, detail: "No Claude credentials detected." });
+    const { brain } = makeBrain(model);
+    const r = await brain.executive.handleMessage("Build me a website");
+    expect(r.status).toBe("model_unavailable");
+    expect(r.text).toContain("No Claude credentials");
+    expect(model.calls.length).toBe(0);
+    expect(brain.db.prepare("SELECT COUNT(*) c FROM objectives").get()).toEqual({ c: 0 });
+    expect(brain.executive.runtimeState).toBe("idle");
+  });
+});

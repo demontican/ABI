@@ -142,6 +142,12 @@ export class ExecutiveCortex {
       return finish(nav.reply, null, "navigated");
     }
 
+    const ms = await this.model.status();
+    if (!ms.ok) {
+      this.bus.emit({ type: "tool.failed", region: "executive", nodeIds: [intentNode], summary: `Model unavailable: ${ms.detail}`.slice(0, 300), data: { modelUnavailable: true } });
+      return finish(`Claude 모델에 연결할 수 없어 이 요청을 처리하지 못했습니다. ${ms.detail}\n(기억 검색·Cortex 탐색·“어떻게 결정했는지 보여줘” 같은 기록 기반 기능은 계속 동작합니다.)`, null, "model_unavailable");
+    }
+
     try {
       // 2) Triage. Trivial social messages skip interpretation (cost control).
       this.setState("interpreting");
