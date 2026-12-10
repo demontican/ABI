@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { REGION_INFO, type CognitiveEvent, type RegionId } from "../../../shared/cognition";
 import { api, refreshStatus, sendMessage, setState, useStore, type View } from "../state/store";
 import { TYPE_COLORS } from "../cortex/palette";
+import { RichReply } from "./RichReply";
 
 const STATE_LABEL: Record<string, string> = {
   idle: "Idle",
@@ -418,6 +419,7 @@ export function ChatBar() {
   const messages = useStore((s) => s.messages);
   const state = useStore((s) => s.status?.state);
   const [open, setOpen] = useState(true);
+  const [tall, setTall] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -432,10 +434,10 @@ export function ChatBar() {
   return (
     <div className="chat">
       {open && recent.length > 0 && (
-        <div className="transcript" data-testid="transcript">
+        <div className={`transcript${tall ? " tall" : ""}`} data-testid="transcript">
           {recent.map((m) => (
             <div key={m.id} className={`msg ${m.role}`}>
-              <p>{m.content}</p>
+              {m.role === "assistant" ? <RichReply text={m.content} /> : <p>{m.content}</p>}
             </div>
           ))}
           {sending && <p className="working">{STATE_LABEL[state ?? "reasoning"] ?? "Working"}, follow along in Activity</p>}
@@ -457,6 +459,11 @@ export function ChatBar() {
           }}
           rows={1}
         />
+        {messages.length > 0 && open && (
+          <button className="btn ghost expand" onClick={() => setTall(!tall)} aria-label={tall ? "Shrink transcript" : "Expand transcript"}>
+            {tall ? "Shrink" : "Expand"}
+          </button>
+        )}
         {messages.length > 0 && (
           <button className="btn ghost" onClick={() => setOpen(!open)} aria-label="Toggle transcript">
             {open ? "Hide" : "Show"}
