@@ -205,13 +205,18 @@ export class CognitiveGraph {
     const nodes = rows.map(toDTO);
     const ids = nodes.map((n) => n.id);
     const edges: GraphEdgeDTO[] = [];
-    const idSet = new Set(ids);
-    for (let i = 0; i < ids.length; i += 500) {
-      const chunk = ids.slice(i, i + 500);
-      const rows = this.db
-        .prepare(`SELECT id, src, dst, type, weight FROM edges WHERE src IN (${chunk.map(() => "?").join(",")})`)
-        .all(...chunk) as GraphEdgeDTO[];
-      for (const e of rows) if (idSet.has(e.dst)) edges.push(e);
+    if (ids.length) {
+      this.db.exec("CREATE TEMP TABLE IF NOT EXISTS slice_ids (id TEXT PRIMARY KEY)");
+      this.db.exec("DELETE FROM slice_ids");
+      const ins = this.db.prepare("INSERT OR IGNORE INTO slice_ids (id) VALUES (?)");
+      this.db.transaction(() => ids.forEach((i) => ins.run(i)))();
+      edges.push(
+        ...(this.db
+          .prepare(
+            "SELECT id, src, dst, type, weight FROM edges WHERE src IN (SELECT id FROM slice_ids) AND dst IN (SELECT id FROM slice_ids)",
+          )
+          .all() as GraphEdgeDTO[]),
+      );
     }
     return { nodes, edges };
   }

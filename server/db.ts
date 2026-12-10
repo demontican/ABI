@@ -169,11 +169,6 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
-  /* 2: indexes from Test 11 profiling (slice ordering, cluster summary) */ `
-  CREATE INDEX idx_nodes_created ON nodes(archived, created_at);
-  CREATE INDEX idx_nodes_summary ON nodes(archived, region, type);
-  CREATE INDEX idx_nodes_ref ON nodes(ref_table, ref_id);
-  `,
 ];
 
 export function openDb(file: string): DB {
