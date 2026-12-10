@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useMemo } from "react";
 import { setState, useStore } from "./state/store";
-import { ChatBar, LeftSidebar, RightSidebar, TopBar } from "./components/panels";
+import { LeftSidebar, RightSidebar, TopBar } from "./components/panels";
+import { ChatBar } from "./components/ChatBar";
 import { ControlView, ConversationView, DecisionsView, DevelopmentView, ExecutionsView, MemoryView, ObjectivesView, SkillsView, TimelineView } from "./components/views";
 import Fallback2D from "./cortex/Fallback2D";
 import { webglAvailable } from "./cortex/palette";

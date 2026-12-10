@@ -8,6 +8,7 @@ import type { Brain } from "../brain.js";
 import { setSetting } from "../db.js";
 import { REGIONS, REGION_INFO, type RegionId } from "../../shared/cognition.js";
 import { MEMORY_KINDS } from "../memory/memory.js";
+import { AttachmentError, MAX_UPLOAD_BYTES } from "../attachments/store.js";
 
 const LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
@@ -48,12 +49,55 @@ export async function buildServer(brain: Brain, opts: { staticDir?: string; logg
   });
 
   app.post("/api/messages", async (req) => {
-    const body = z.object({ text: z.string().min(1).max(20000), conversationId: z.string().max(64).optional() }).parse(req.body);
-    return executive.handleMessage(body.text, body.conversationId ?? "default");
+    const body = z
+      .object({ text: z.string().max(20000).default(""), conversationId: z.string().max(64).optional(), attachments: z.array(z.string().max(64)).max(10).optional() })
+      .refine((b) => b.text.trim().length > 0 || (b.attachments?.length ?? 0) > 0, "message needs text or an attachment")
+      .parse(req.body);
+    return executive.handleMessage(body.text, body.conversationId ?? "default", body.attachments ?? []);
   });
   app.get("/api/messages", async (req) => {
     const q = z.object({ conversationId: z.string().optional(), limit: z.coerce.number().optional() }).parse(req.query);
-    return db.prepare("SELECT * FROM (SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT ?) ORDER BY created_at ASC").all(q.conversationId ?? "default", q.limit ?? 100);
+    const rows = db.prepare("SELECT * FROM (SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT ?) ORDER BY created_at ASC").all(q.conversationId ?? "default", q.limit ?? 100) as { id: string }[];
+    const files = executive.attachments.forMessages(rows.map((r) => r.id));
+    return rows.map((r) => ({ ...r, attachments: (files[r.id] ?? []).map(({ id, name, kind, mime, bytes }) => ({ id, name, kind, mime, bytes })) }));
+  });
+
+  // ── attachments: raw upload (bytes are type-checked server-side), then referenced by id in a message ──
+  app.addContentTypeParser("application/octet-stream", { parseAs: "buffer", bodyLimit: MAX_UPLOAD_BYTES + 1024 }, (_req, body, done) => done(null, body));
+  app.post("/api/uploads", { bodyLimit: MAX_UPLOAD_BYTES + 1024 }, async (req, reply) => {
+    const q = z.object({ name: z.string().min(1).max(255) }).parse(req.query);
+    if (!Buffer.isBuffer(req.body)) return reply.code(415).send({ error: "send the file as application/octet-stream" });
+    try {
+      const a = executive.attachments.save({ name: q.name, data: req.body });
+      return { id: a.id, name: a.name, kind: a.kind, mime: a.mime, bytes: a.bytes, sha256: a.sha256 };
+    } catch (e) {
+      if (e instanceof AttachmentError) return reply.code(400).send({ error: e.message });
+      throw e;
+    }
+  });
+  app.get("/api/attachments/:id/content", async (req, reply) => {
+    const { id } = z.object({ id: z.string().max(64) }).parse(req.params);
+    const a = executive.attachments.get(id);
+    if (!a) return reply.code(404).send({ error: "not found" });
+    reply.header("X-Content-Type-Options", "nosniff").header("Content-Security-Policy", "default-src 'none'; sandbox").header("Cache-Control", "private, max-age=3600");
+    if (a.kind !== "image") reply.header("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(a.name)}`);
+    return reply.type(a.kind === "text" ? "text/plain; charset=utf-8" : a.mime).send(fs.readFileSync(executive.attachments.absPath(a)));
+  });
+
+  // ── skills ──
+  app.get("/api/skills", async () =>
+    executive.skills.list().map(({ body, ...s }) => ({ ...s, enabled: !!s.enabled, bodyPreview: body.slice(0, 600), bodyBytes: Buffer.byteLength(body) })),
+  );
+  app.get("/api/skills/:name", async (req, reply) => {
+    const { name } = z.object({ name: z.string().max(64) }).parse(req.params);
+    const s = executive.skills.get(name);
+    return s ? { ...s, enabled: !!s.enabled } : reply.code(404).send({ error: "not found" });
+  });
+  app.post("/api/skills/:name", async (req) => {
+    const { name } = z.object({ name: z.string().max(64) }).parse(req.params);
+    const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
+    executive.skills.setEnabled(name, enabled);
+    return { name, enabled };
   });
 
   app.get("/api/events", async (req) => {
@@ -174,6 +218,14 @@ function resolveRecord(brain: Brain, ref: { table: string; id: string | null } |
       return { table: "objectives", ...(brain.db.prepare("SELECT id, title, status, request, result FROM objectives WHERE id = ?").get(baseId) as object) };
     case "tool_invocations":
       return { table: "tool_invocations", ...(brain.db.prepare("SELECT id, tool, status, decision, input, substr(output,1,3000) output, error, started_at, finished_at FROM tool_invocations WHERE id = ?").get(baseId) as object) };
+    case "skills": {
+      const s = brain.executive.skills.get(baseId);
+      return s ? { table: "skills", ...s, body: s.body.slice(0, 3000) } : null;
+    }
+    case "attachments": {
+      const a = brain.executive.attachments.get(baseId);
+      return a ? { table: "attachments", ...a } : null;
+    }
     case "messages":
       return { table: "messages", ...(brain.db.prepare("SELECT id, role, content, created_at FROM messages WHERE id = ?").get(baseId) as object) };
     default:

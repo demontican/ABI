@@ -54,6 +54,25 @@ test("Cortex renders and reflects real runtime events (Test 4, UI level)", async
   const ids = [...new Set(events.flatMap((e: { nodeIds: string[] }) => e.nodeIds))] as string[];
   for (const id of ids.slice(0, 80)) expect((await page.request.get(`/api/graph/node/${id}`)).status(), id).toBe(200);
 
+  // Attachments: pick an image, see the chip, send it; the thumbnail appears on the sent message
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+  await page.getByTestId("file-input").setInputFiles([{ name: "dot.png", mimeType: "image/png", buffer: png }, { name: "notes.md", mimeType: "text/markdown", buffer: Buffer.from("# Notes\nhello") }]);
+  await expect(page.getByTestId("pending-files").locator(".pending.ready")).toHaveCount(2, { timeout: 10000 });
+  await page.screenshot({ path: "test-results/attachments-pending.png" });
+  await page.getByTestId("composer").fill("이 파일들 읽어줘");
+  await page.getByTestId("composer").press("Enter");
+  await expect(transcript.locator(".sent-files .thumb img")).toHaveCount(1, { timeout: 10000 });
+  await expect(transcript.locator(".sent-files .file-chip")).toContainText("notes.md");
+  await expect(page.getByTestId("runtime-state")).toHaveText(/^Idle$/, { timeout: 20000 });
+  const att = await (await page.request.get("/api/messages")).json();
+  expect(att.some((m: { attachments: unknown[] }) => m.attachments.length === 2)).toBe(true);
+
+  // Skills: the imported Jane Street socratic-tutor skill is listed with provenance
+  await page.getByRole("button", { name: "Skills" }).first().click();
+  await expect(page.getByTestId("skills-list")).toContainText("socratic-tutor");
+  await expect(page.getByTestId("skills-list")).toContainText("MIT");
+  await page.screenshot({ path: "test-results/skills.png" });
+
   expect(consoleErrors.filter((e) => !/WebGL|GPU|favicon/i.test(e))).toEqual([]);
 });
 

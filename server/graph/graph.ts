@@ -23,6 +23,7 @@ export const TYPE_REGION: Record<NodeType, RegionId> = {
   failure: "learning",
   lesson: "learning",
   skill: "learning",
+  attachment: "intent",
 };
 
 interface NodeRow {

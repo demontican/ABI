@@ -77,6 +77,7 @@ const model = new ScriptedAdapter(
     constraints: [],
     preferences_to_remember: [],
     memory_query: "website",
+    skill: "",
   }),
 );
 const brain = createBrain(cfg, model);

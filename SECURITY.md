@@ -13,6 +13,9 @@ ABI acts on a real computer, so safety is enforced **deterministically, outside 
 8. **Secrets in memory**: content matching key/token patterns is refused by the memory layer.
 9. **Server**: binds `127.0.0.1` (refuses other hosts unless `ABI_ALLOW_REMOTE=true`); rejects non-local `Host` headers (DNS rebinding) and non-local `Origin` (cross-site requests). Credentials are read server-side by the SDK only; they are never sent to the UI or written to logs/events.
 10. **Emergency stop**: aborts in-flight model/tool work and denies all tools until resumed; persisted across restarts.
+11. **Attachments**: uploads are typed by their bytes (PNG/JPEG/GIF/WebP, PDF, UTF-8 text), size-limited (image 5 MB, PDF 32 MB, text 1 MB, 10 per message), saved under `workspace/uploads/` with a sanitized name and sha256 (re-checked before each model call), and passed to Claude as data. They are served back with `nosniff` and a sandbox CSP; non-images download instead of rendering.
+12. **Skills**: imported SKILL.md text is size-limited, schema-checked and recorded with provenance. It only adds instructions to the system prompt; it cannot register tools or change the permission policy. Skills can be turned off in the UI.
+13. **Model-drawn figures**: SVG/Mermaid in replies is sanitized with DOMPurify and displayed through an `<img>` data URL, so it cannot run script or load remote content; replies never render raw HTML.
 
 ## Known limitations (be aware)
 - Shell command classification is pattern-based; it is a strong guard, not an OS sandbox. For untrusted workloads run ABI in a container/VM or set `ABI_ALLOW_SHELL=false`. A process started by an allowed command can still do what the user's OS account can do. OS-level sandboxing is on the roadmap.

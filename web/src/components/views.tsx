@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { CognitiveEvent } from "../../../shared/cognition";
 import { api, refreshStatus, setState, useStore } from "../state/store";
 import { DecisionDetail, EventLine } from "./panels";
+import { RichReply } from "./RichReply";
 
 function useApi<T>(url: string, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -21,7 +22,8 @@ export function ConversationView() {
       <div className="transcript full">
         {messages.map((m) => (
           <div key={m.id} className={`msg ${m.role}`}>
-            <p>{m.content}</p>
+            {m.role === "assistant" ? <RichReply text={m.content} /> : <p>{m.content}</p>}
+            {m.attachments?.length ? <p className="muted small">Attached: {m.attachments.map((a) => a.name).join(", ")}</p> : null}
             <p className="muted small">{new Date(m.created_at).toLocaleString()}</p>
           </div>
         ))}
@@ -261,14 +263,43 @@ export function DevelopmentView() {
 }
 
 export function SkillsView() {
+  const { data: skills, reload } = useApi<any[]>("/api/skills");
   const { data } = useApi<any>("/api/memory?kind=procedural");
+  const toggle = async (name: string, enabled: boolean) => {
+    await api(`/api/skills/${encodeURIComponent(name)}`, { method: "POST", json: { enabled } });
+    void reload();
+  };
   return (
     <div className="view">
       <h2>Skills</h2>
       <p className="muted">
-        Validated, versioned skills (with tests and performance history) arrive in Phase 3. Today ABI records procedural lessons from real experience; they are listed here and are not yet trusted as
-        skills.
+        Installed skills are procedures ABI follows when Intent Intelligence decides one applies (for example “teach me …” starts the Socratic tutor). Skills are instructions only: they never add tools or
+        change permissions. Add one by putting its folder (with SKILL.md) in the skills folder and restarting ABI.
       </p>
+      <div data-testid="skills-list">
+        {skills?.map((s: any) => (
+          <div key={s.name} className={`skill-card${s.enabled ? "" : " off"}`}>
+            <header>
+              <h3>{s.name}</h3>
+              <button onClick={() => toggle(s.name, !s.enabled)}>{s.enabled ? "Turn off" : "Turn on"}</button>
+            </header>
+            <p>{s.description}</p>
+            <dl>
+              <dt>Source</dt>
+              <dd>{s.source}</dd>
+              <dt>License</dt>
+              <dd>{s.license ?? "unknown"}</dd>
+              <dt>Used</dt>
+              <dd>{s.uses} times</dd>
+              <dt>sha256</dt>
+              <dd className="mono small">{String(s.sha256).slice(0, 16)}…</dd>
+            </dl>
+          </div>
+        ))}
+        {skills && !skills.length && <p className="muted">No skills installed.</p>}
+      </div>
+      <h2 style={{ marginTop: 28 }}>Learned procedures</h2>
+      <p className="muted">Procedural lessons ABI recorded from its own work. They are memories, not yet validated skills.</p>
       <ul className="list">
         {data?.records.map((m: any) => (
           <li key={m.id}>

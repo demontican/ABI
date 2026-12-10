@@ -45,5 +45,7 @@ export function createBrain(cfg: AbiConfig, model?: ModelAdapter): Brain {
     objectiveBudgetUsd: cfg.objectiveBudgetUsd,
     networkAllowlist: cfg.networkAllowlist,
   });
+  // Bundled / user-installed skills (./skills/<name>/SKILL.md) are imported on start; unchanged ones are skipped.
+  for (const r of executive.skills.syncRoot(cfg.skillsDir)) if (r.status === "error") console.warn(`[abi] skill ${r.name} not imported: ${r.error}`);
   return { db, bus, graph, memory, policy, tools, executive, model: adapter, cfg, close: () => db.close() };
 }

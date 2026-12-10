@@ -4,7 +4,7 @@ import { api, refreshStatus, sendMessage, setState, useStore, type View } from "
 import { TYPE_COLORS } from "../cortex/palette";
 import { RichReply } from "./RichReply";
 
-const STATE_LABEL: Record<string, string> = {
+export const STATE_LABEL: Record<string, string> = {
   idle: "Idle",
   interpreting: "Interpreting",
   reasoning: "Reasoning",
@@ -413,66 +413,3 @@ export function RightSidebar() {
   );
 }
 
-export function ChatBar() {
-  const [text, setText] = useState("");
-  const sending = useStore((s) => s.sending);
-  const messages = useStore((s) => s.messages);
-  const state = useStore((s) => s.status?.state);
-  const [open, setOpen] = useState(true);
-  const [tall, setTall] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, open]);
-  const submit = () => {
-    const t = text.trim();
-    if (!t || sending) return;
-    setText("");
-    void sendMessage(t);
-  };
-  const recent = messages.slice(-6);
-  return (
-    <div className="chat">
-      {open && recent.length > 0 && (
-        <div className={`transcript${tall ? " tall" : ""}`} data-testid="transcript">
-          {recent.map((m) => (
-            <div key={m.id} className={`msg ${m.role}`}>
-              {m.role === "assistant" ? <RichReply text={m.content} /> : <p>{m.content}</p>}
-            </div>
-          ))}
-          {sending && <p className="working">{STATE_LABEL[state ?? "reasoning"] ?? "Working"}, follow along in Activity</p>}
-          <div ref={endRef} />
-        </div>
-      )}
-      <div className="composer">
-        <textarea
-          data-testid="composer"
-          value={text}
-          placeholder="Message ABI"
-          aria-label="Message ABI"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-          rows={1}
-        />
-        {messages.length > 0 && open && (
-          <button className="btn ghost expand" onClick={() => setTall(!tall)} aria-label={tall ? "Shrink transcript" : "Expand transcript"}>
-            {tall ? "Shrink" : "Expand"}
-          </button>
-        )}
-        {messages.length > 0 && (
-          <button className="btn ghost" onClick={() => setOpen(!open)} aria-label="Toggle transcript">
-            {open ? "Hide" : "Show"}
-          </button>
-        )}
-        <button className="btn primary" onClick={submit} disabled={sending || !text.trim()}>
-          Send
-        </button>
-      </div>
-    </div>
-  );
-}

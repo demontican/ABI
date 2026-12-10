@@ -34,6 +34,7 @@ export interface AbiConfig {
   dataDir: string;
   dbFile: string;
   workspace: string;
+  skillsDir: string;
   autonomy: AutonomyLevel;
   allowShell: boolean;
   deepModel: string;
@@ -53,6 +54,7 @@ export function readConfig(env = process.env): AbiConfig {
     dataDir,
     dbFile: path.join(dataDir, "abi.db"),
     workspace: path.resolve(env.ABI_WORKSPACE ?? "workspace"),
+    skillsDir: path.resolve(env.ABI_SKILLS_DIR ?? "skills"),
     autonomy: ([1, 2, 3, 4].includes(autonomy) ? autonomy : 3) as AutonomyLevel,
     allowShell: (env.ABI_ALLOW_SHELL ?? "true") !== "false",
     deepModel: env.ABI_MODEL_DEEP ?? "claude-opus-5-5",

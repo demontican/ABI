@@ -174,6 +174,34 @@ const MIGRATIONS: string[] = [
   CREATE INDEX idx_nodes_summary ON nodes(archived, region, type);
   CREATE INDEX idx_nodes_ref ON nodes(ref_table, ref_id);
   `,
+  /* 3: skill library (imported SKILL.md procedures) and chat attachments */ `
+  CREATE TABLE skills (
+    name TEXT PRIMARY KEY,
+    description TEXT NOT NULL,
+    body TEXT NOT NULL,
+    source TEXT NOT NULL,
+    license TEXT,
+    sha256 TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    node_id TEXT,
+    uses INTEGER NOT NULL DEFAULT 0,
+    imported_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE attachments (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    bytes INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    path TEXT NOT NULL,
+    message_id TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_attachments_message ON attachments(message_id);
+  `,
 ];
 
 export function openDb(file: string): DB {
