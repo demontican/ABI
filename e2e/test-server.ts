@@ -59,6 +59,19 @@ const model = new ScriptedAdapter(
 );
 const brain = createBrain(cfg, model);
 brain.memory.remember({ kind: "user", content: "User prefers minimal websites without frameworks", subjectKey: "site_style", source: "e2e-seed" });
+const seed = Number(process.env.E2E_SEED_NODES ?? 0);
+if (seed) {
+  // PERF TEST ONLY: synthetic records to measure rendering cost; labelled as such.
+  const types = ["memory", "fact", "task", "tool_invocation", "decision", "lesson", "verification"] as const;
+  const ids: string[] = [];
+  brain.db.transaction(() => {
+    for (let k = 0; k < seed; k++) {
+      const id = brain.graph.addNode({ type: types[k % types.length], label: `[perf-test synthetic ${k}]` });
+      if (ids.length) brain.graph.connect(id, ids[Math.floor(Math.random() * ids.length)], "supports");
+      ids.push(id);
+    }
+  })();
+}
 const app = await buildServer(brain, { staticDir: path.resolve("dist") });
 await app.listen({ host: "127.0.0.1", port: cfg.port });
 console.log(`e2e server on ${cfg.port} (${dir})`);

@@ -207,6 +207,15 @@ function RecordNodes() {
   const edgeGeo = useMemo(() => new THREE.BufferGeometry(), []);
   const visEdges = useMemo(() => edges.filter((e) => targets.has(e.src) && targets.has(e.dst)), [edges, targets]);
   useEffect(() => () => edgeGeo.dispose(), [edgeGeo]);
+  // Allocate edge buffers only when the visible edge set changes (not per frame).
+  const edgeBuf = useMemo(() => {
+    const pos = new THREE.BufferAttribute(new Float32Array(Math.max(1, visEdges.length) * 6), 3);
+    const colr = new THREE.BufferAttribute(new Float32Array(Math.max(1, visEdges.length) * 6), 3);
+    edgeGeo.setAttribute("position", pos);
+    edgeGeo.setAttribute("color", colr);
+    edgeGeo.setDrawRange(0, visEdges.length * 2);
+    return { pos, colr };
+  }, [visEdges, edgeGeo]);
 
   useFrame((_, dt) => {
     const m = mesh.current;
@@ -237,8 +246,8 @@ function RecordNodes() {
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
 
     // edge buffer
-    const arr = new Float32Array(visEdges.length * 6);
-    const carr = new Float32Array(visEdges.length * 6);
+    const arr = edgeBuf.pos.array as Float32Array;
+    const carr = edgeBuf.colr.array as Float32Array;
     visEdges.forEach((e, i) => {
       const a = current.current.get(e.src),
         b = current.current.get(e.dst);
@@ -247,8 +256,8 @@ function RecordNodes() {
       col.set(EDGE_COLORS[e.type] ?? "#3fa7d6").multiplyScalar(0.35 + Math.min(e.weight, 5) * 0.15);
       carr.set([col.r, col.g, col.b, col.r, col.g, col.b], i * 6);
     });
-    edgeGeo.setAttribute("position", new THREE.BufferAttribute(arr, 3));
-    edgeGeo.setAttribute("color", new THREE.BufferAttribute(carr, 3));
+    edgeBuf.pos.needsUpdate = true;
+    edgeBuf.colr.needsUpdate = true;
   });
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {

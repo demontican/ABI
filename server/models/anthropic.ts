@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import fs from "node:fs";
+import path from "node:path";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 import type { GenerateRequest, GenerateResponse, ModelAdapter, ModelCapabilities, Usage } from "./types.js";
@@ -38,7 +40,12 @@ export class AnthropicAdapter implements ModelAdapter {
 
   async status() {
     if (!this.client) return { ok: false, detail: `Anthropic client not configured: ${this.initError ?? "unknown"}. Run \`ant auth login\` or set ANTHROPIC_API_KEY.` };
-    return { ok: true, detail: "Anthropic SDK client initialised (credentials resolved by SDK)" };
+    const env = process.env;
+    const home = env.HOME ?? env.USERPROFILE ?? "";
+    const profile = env.ANTHROPIC_PROFILE || fs.existsSync(path.join(env.XDG_CONFIG_HOME ?? path.join(home, ".config"), "anthropic"));
+    if (env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN || profile || env.ANTHROPIC_FEDERATION_RULE_ID)
+      return { ok: true, detail: "Claude credentials detected (resolved by the Anthropic SDK)" };
+    return { ok: false, detail: "No Claude credentials detected. Run `ant auth login` or set ANTHROPIC_API_KEY in .env, then restart ABI." };
   }
 
   private requireClient(): Anthropic {
